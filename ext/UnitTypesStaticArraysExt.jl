@@ -17,7 +17,9 @@ end
   @test norm(SVector(MilliMeter(2), MilliMeter(3), MilliMeter(6))) ≈ MilliMeter(7)
   @test norm(SVector{0,MilliMeter}()) === MilliMeter(0)
   @test norm(MVector(MilliMeter(3), MilliMeter(4))) ≈ MilliMeter(5)
-  @test (@allocated norm(v)) == 0
+  normAllocations(v) = @allocated norm(v) # measured inside a function, since on Julia 1.10 calling norm on a non-constant global boxes the result (16 bytes)
+  normAllocations(v)
+  @test normAllocations(v) == 0
 end
 
 end

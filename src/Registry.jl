@@ -132,7 +132,8 @@ end
     println(MilliMeter5F(Meter5F(1)) ≈ MilliMeter5F(1e15))
     println(getBaseDims(Meter5F(1)) == BaseDimensions(length=5))
   """
-  cmd = addenv(`$(Base.julia_cmd()) --startup-file=no --project=$envDir -e $script`, "JULIA_LOAD_PATH" => "@:@stdlib", "JULIA_PKG_OFFLINE" => "true")
+  loadPath = join(["@", "@stdlib"], Sys.iswindows() ? ';' : ':') # Windows separates load path entries with ';', so "@:@stdlib" would be one unusable entry
+  cmd = addenv(`$(Base.julia_cmd()) --startup-file=no --project=$envDir -e $script`, "JULIA_LOAD_PATH" => loadPath, "JULIA_PKG_OFFLINE" => "true")
   results = split(strip(read(cmd, String)), "\n")
   @test length(results) == 7
   @test all(==("true"), results)

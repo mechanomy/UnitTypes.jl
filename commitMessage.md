@@ -161,3 +161,11 @@ Effort: low
 * Bumped Project.toml to 4.0.0.
 * Finalized notes/releaseNotesV4.md: removed the draft label, added an upgrading checklist, a Fixes section (the @relateMeasures non-base relation fix and displayInUnits, both after 3.2.0) and an Infrastructure section for the CI update.
 * Untracked docs/Manifest.toml, which was stale (UnitTypes 3.2.0); the existing Manifest.toml ignore rule now covers it and the docs workflow resolves its own environment.
+
+# Fix CI failures on Julia 1.10 and Windows
+2026-12-02, claude-opus-5-5, effort: low
+
+* Julia 1.10 (Linux): the StaticArrays norm zero-allocation test measured `norm(v)` on a non-constant global, which 1.10 boxes (16 bytes); it now measures inside a function. The method itself was already allocation-free.
+* Windows (Julia 1.13.4): "registerMeasures survives a package precompile" set `JULIA_LOAD_PATH` to "@:@stdlib", but Windows separates entries with ';', so the subprocess could not load UnitTypes; the separator now follows the platform.
+* Verified: all 730 tests pass on Julia 1.10.14 from a clean copy, and on 1.13.4; Windows is unverified locally.
+* Added a claude.md note to verify the CI platforms (LTS Julia from a clean copy, Windows assumptions) before the final commit.
