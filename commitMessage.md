@@ -148,3 +148,9 @@ Effort: low
 * Relations from `@relateMeasures` and same-dimension comparison and conversion are unaffected; new testitem "Catchall excludes non-SI dimensions" covers both sides.
 * Two tests that passed only because dimensions were dropped now expect ArgumentError.
 * Documented the restriction in the readme, docs/src/index.md, designOfUnitTypes.md, the Catchall docstrings and the 4.0 release notes.
+
+# CI for latest Julia
+2026-12-02, claude-opus-5-5, effort: low
+
+* CI matrix is now 'lts' (1.10, the compat floor) and '1' (latest stable, 1.13.4), replacing the pinned 1.10, 1.11 and 1.12, so new releases are tested without editing the workflow.
+* julia-actions/cache v2 to v3; CompatHelper now installs Julia '1' with setup-julia instead of using the runner's preinstalled Julia.
