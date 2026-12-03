@@ -1,6 +1,6 @@
 # UnitTypes 4.0.0 release notes (draft)
 
-Draft, 2026-11-24; covers commits bf0e65d through b32a710 since 3.2.0.
+Draft, 2026-11-24; covers commits bf0e65d through b32a710 since 3.2.0, plus the Catchall non-SI restriction.
 
 ## Breaking changes
 
@@ -15,6 +15,14 @@ UnitTypes now defines these methods for all measures:
 A package that defined any of these itself for `AbstractMeasure`, or for a subtype UnitTypes already covers, will fail to precompile with "Method overwriting is not permitted during Module precompilation".
 Delete the package's own definition.
 Mechanics.jl hit this with `Base.abs(x::T) where T<:AbstractMeasure` and removed it in its commit b8a0e48.
+
+### Catchall arithmetic refuses non-SI dimensions
+Catchall tracks only SI base dimensions plus angle.
+A measure whose abstract dimension has no SI mapping, such as a currency, used to have that dimension skipped with a warning, so `Dollar(6) * Meter(2)` returned `12.0m` and `Dollar(6) / Second(2)` returned `3.0Hz`.
+The generic `*`, `/`, `^`, `inv`, `getBaseDims` and `convert(T, ::Catchall)` now throw an ArgumentError for such a measure.
+SI arithmetic no longer resolves to a type with non-SI dimensions, so a loaded `DollarPerFoot` cannot capture `Meter(2)^-1`.
+Combine non-SI measures through `@relateMeasures`, whose methods cover every unit of each dimension; same-dimension addition, comparison and conversion are unchanged.
+The new `isSITracked(x)` reports whether a measure can enter Catchall arithmetic.
 
 ### isapprox follows Base's default tolerance
 The default was `rtol = atol`, so `≈` with no keywords meant exact equality and `atol=x` alone also applied a relative tolerance of x.

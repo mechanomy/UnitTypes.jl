@@ -101,14 +101,33 @@ end
 ```
 The macros record their registrations in the defining module, and `@registerMeasures` replays them into UnitTypes' tables when the package loads.
 Without it the package works from source but, once precompiled, its types are missing from UnitTypes' tables and lookups throw a KeyError or return Catchall.
+A package that extends `abstractToSI` directly, as for a new base dimension, should write through `UnitTypes.setAbstractToSI!(@__MODULE__, abstractType, dims)` so that `@registerMeasures` also replays that entry.
 
 ## Catch-all type
 When an arithmetic operation produces a unit combination with no named type, the result is a `Catchall`:
 ```julia
 julia> Yard(2) * Second(3)  # no named type with yd*s
-6.0yd*s   # Catchall with value=6.0, dimensions={AbstractLength=>1, AbstractTime=>1}
+5.4864s*m   # Catchall holding the value in SI base units and the SI exponents of each base dimension
 ```
 The price of operations producing undefined UnitTypes is that Catchalls are allocated; these can be eliminated by defining the needed types.
+
+### Catchall excludes non-SI dimensions
+Catchall stores dimensions as exponents of the SI base units (s, m, kg, A, K, mol, cd) plus radians, a fixed set that keeps it fast and canonical.
+SI covers every physical quantity, but a package may define dimensions SI cannot express, such as a currency.
+A measure built on such a dimension is not SI-tracked (see `isSITracked`), and Catchall arithmetic refuses it with an ArgumentError instead of silently dropping the dimension:
+```julia
+@makeBaseMeasure Value Dollar "\$"
+@makeBaseMeasure LinearValue DollarPerFoot "\$/ft"
+@makeMeasure 304.8 DollarPerFoot = 1 DollarPerMilliMeter "\$/mm"
+@relateMeasures Dollar/Foot = DollarPerFoot
+
+Dollar(6) / MilliMeter(2)                     # 914.4$/ft, the relation's methods cover every length unit
+MilliMeter(3) * DollarPerMilliMeter(2)        # 6.0$
+DollarPerMilliMeter(0.01) > DollarPerFoot(1)  # true, same-dimension comparison and conversion are unaffected
+Dollar(6) * Second(2)                         # ArgumentError: no relation, and $ has no SI dimensions
+```
+Relate each product a non-SI measure appears in with `@relateMeasures`.
+A non-SI measure is also never chosen as the named result of SI arithmetic, so `Meter(2)^-1` stays a Catchall even when `DollarPerFoot` is loaded.
 
 Compound unit strings are also parsed `1u"mm*s/kg"`, returning an explicit type or a `Catchall` for that combination.
 

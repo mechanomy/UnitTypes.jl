@@ -85,7 +85,7 @@ end
     @test isdefined(@__MODULE__, :MeterT)
 
     @makeBaseMeasure DensityTest DensityT "dennyT"
-    @test MeterT(1.2)*DensityT(3.4) isa Catchall #catch-all returns Catchall when no @relateMeasures is defined
+    @test_throws ArgumentError MeterT(1.2)*DensityT(3.4) # neither test dimension maps to SI, so with no @relateMeasures the product is undefined rather than a dimensionless Catchall
   end
   
   @testset "constructor" begin

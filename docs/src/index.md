@@ -129,7 +129,8 @@ But this performant representation hurts readability, and while the unit represe
 ### UnitTypes.jl
 In the presence of Julia's type-heavy UI, these two, good attempts feel misdirected and motivate this package's literal typing of units.
 Only units that have been defined by one of the macros may be represented with a named type.
-Arithmetic that produces a novel unit combination falls back to `Catchall`, which carries a dimension map but lacks a named type.
+Arithmetic that produces a novel unit combination falls back to `Catchall`, which carries SI base-dimension exponents but lacks a named type.
+Catchall represents only SI-derived dimensions: a measure whose dimension has no SI mapping, such as a currency, must be combined through `@relateMeasures`, and unrelated arithmetic on it throws an ArgumentError rather than dropping the dimension.
 Complex units may also need additional methods to correctly convert between units — see Temperature.jl for an example of manual unit conversion.
 
 ## Package macros and functions
@@ -151,6 +152,7 @@ UnitTypes.abbreviation
 ```@docs
 UnitTypes.Catchall
 UnitTypes.parseCatchall
+UnitTypes.isSITracked
 UnitTypes.UnitStepRange
 ```
 

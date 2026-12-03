@@ -110,26 +110,34 @@ This sets `Hertz.dimensions = {AbstractTime=>-1}` and emits `Base.:/(x::Number, 
 
 Not every unit combination has a registered named type. Multiplying a `Meter` by a `Newton` produces a torque, but only if `@relateMeasures Meter*Newton = NewtonMeter` has been declared. Without that, the result still needs to go somewhere useful.
 
-`UnitExpr` is that fallback:
+`Catchall` is that fallback:
 
 ```julia
 struct Catchall <: AbstractMeasure
   value::Float64           # in SI base units
-  dimensions::Dict{DataType,Int}
+  dimensions::BaseDimensions # Int8 exponents of s, m, kg, A, K, mol, cd and rad
 end
 ```
 
 The generic catch-all operators at the bottom of the dispatch stack are:
 
 ```julia
-Base.:*(x::T, y::U) where {T<:AbstractMeasure, U<:AbstractMeasure} =
-  resolveOrExpr(toBaseFloat(x) * toBaseFloat(y),
-                mergeBaseDimensions(getDimensions(x), getDimensions(y), 1))
+Base.:*(x::T, y::U) where {T<:AbstractMeasure, U<:AbstractMeasure} = (requireSITracked(*, x, y); resolveOrExpr(toBaseFloat(x) * toBaseFloat(y), getBaseDims(x) + getBaseDims(y)))
 ```
 
-`resolveOrExpr` looks up the resulting dimension map in `allUnitTypes` and returns the named type if one matches, or a `Catchall` if not. This means `Meter(1.0) * Newton(2.0)` returns `NewtonMeter(2.0)` if that relation is registered, without any extra code at the call site.
+`resolveOrExpr` looks up the resulting dimensions in `allUnitTypes` and returns the named type if one matches, or a `Catchall` if not. This means `Meter(1.0) * Newton(2.0)` returns `NewtonMeter(2.0)` if that relation is registered, without any extra code at the call site.
 
-The `Catchall` path allocates (it constructs a `Dict` and iterates `allUnitTypes`) and is intentionally the slow path. Registered relationships dispatch through the zero-allocation abstract-type methods from `addRelations`. `Catchall` exists so that code combining units in ad-hoc or exploratory ways doesn't crash — it degrades gracefully rather than throwing.
+The `Catchall` path iterates `allUnitTypes` and is intentionally the slow path. Registered relationships dispatch through the zero-allocation abstract-type methods from `addRelations`. `Catchall` exists so that code combining SI units in ad-hoc or exploratory ways doesn't crash.
+
+### Excluding non-SI dimensions
+
+`BaseDimensions` has a fixed field per SI base unit, which keeps every Catchall canonical and allocation-free, but SI is a closed set while user dimensions are open: a package may define a currency, a count, or any other dimension SI cannot express.
+Tracking those would need an open-ended map of (abstract type, exponent), reintroducing allocation and the canonical-form problems the fixed fields solved.
+So Catchall is restricted to SI-derived measures.
+A measure is SI-tracked (`isSITracked`) when every abstract dimension in its dimension map has an entry in `abstractToSI`.
+The generic `*`, `/`, `^` and `inv`, `getBaseDims`, and `convert(T, ::Catchall)` throw an ArgumentError for a measure that is not SI-tracked; previously `toSIDimensions` skipped the unmapped dimension with a warning, so `Dollar(6) * Meter(2)` returned `12.0m`.
+`findNamedTypeFromSI` skips types that are not SI-tracked, so the partial SI dimensions of `DollarPerFoot` (length^-1) cannot capture `Meter(2)^-1`.
+Non-SI measures combine through `@relateMeasures`, whose methods are on the abstract types (`/(::AbstractValue, ::AbstractLength)`) and so cover every unit of each dimension; same-dimension addition, comparison and conversion use `toBase`/`fromBase` and never touch Catchall.
 
 ## Integer Exponentiation
 

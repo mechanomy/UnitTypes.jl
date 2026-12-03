@@ -133,3 +133,18 @@ Effort: low
 * Added testitems, a readme line and a hypot benchmark; all 709 tests pass and every benchmark reports zero allocations.
 
 * Drafted notes/releaseNotesV4.md for 4.0.0, listing the breaking changes, including the new Base methods (abs, hypot, zero, round...) that fail precompilation in downstream packages defining their own, as Mechanics.jl hit with abs.
+
+# Readme: setAbstractToSI! for precompile-safe base dimensions
+2026-12-02, claude-opus-5-5, effort: low
+
+* Noted in the readme's "Defining measures in another package" section that packages extending `abstractToSI` directly should use `UnitTypes.setAbstractToSI!(@__MODULE__, ...)` so `@registerMeasures` replays the entry.
+
+# Restrict Catchall to SI-derived dimensions
+2026-12-02, claude-opus-5-5, effort: low
+
+* A measure with a non-SI dimension (e.g. currency) had that dimension silently dropped by Catchall: `Dollar(6) * Meter(2)` returned 12.0m, and a test-defined `$/ft` captured `Meter(2)^-1`, failing the order-dependent "integer exponentiation" test.
+* Added `isSITracked`; the generic `*`, `/`, `^`, `inv`, `getBaseDims`, `convert(T, ::Catchall)` and the u_str Catchall fallback throw an ArgumentError naming the non-SI dimension and suggesting `@relateMeasures`.
+* `findNamedTypeFromSI` skips types that are not SI-tracked.
+* Relations from `@relateMeasures` and same-dimension comparison and conversion are unaffected; new testitem "Catchall excludes non-SI dimensions" covers both sides.
+* Two tests that passed only because dimensions were dropped now expect ArgumentError.
+* Documented the restriction in the readme, docs/src/index.md, designOfUnitTypes.md, the Catchall docstrings and the 4.0 release notes.
