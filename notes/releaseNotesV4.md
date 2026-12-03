@@ -1,6 +1,12 @@
-# UnitTypes 4.0.0 release notes (draft)
+# UnitTypes 4.0.0 release notes
 
-Draft, 2026-11-24; covers commits bf0e65d through b32a710 since 3.2.0, plus the Catchall non-SI restriction.
+2026-12-02; covers all changes since 3.2.0 (commit 1ca5bb8).
+
+## Upgrading from 3.x
+1. A package that defines measures with `@makeBaseMeasure`, `@makeMeasure` or `@relateMeasures` should call `@registerMeasures` from its `__init__` and drop any `__precompile__(false)`.
+2. Delete your own definitions of `abs`, `hypot`, `zero`, `oneunit`, `round`, `floor`, `ceil`, `trunc`, `isfinite`, `isinf`, `isnan` or `norm` for measures, and of `Meter4` or `NewtonPerMeter`; UnitTypes now provides them.
+3. Relate every product a non-SI measure (currency, counts) appears in with `@relateMeasures`; unrelated arithmetic on it now throws.
+4. Review `≈` comparisons that relied on the old relative tolerance, uses of rpm as a frequency, and code expecting `Catchall` from `Newton*Second` or `KiloGramMeter2*RadianPerSecond`.
 
 ## Breaking changes
 
@@ -60,3 +66,12 @@ Delete the package's own definitions; Mechanics.jl has removed its definitions.
 - `isapprox` accepts a measure `atol`, such as `atol=MicroMeter(1)`, converted to the first argument's units.
 - `hypot` and `norm` return the first argument's unit and throw an ArgumentError for mixed dimensions.
 - LinearAlgebra and StaticArrays are weak dependencies, loaded only through extensions.
+
+## Fixes
+- `@relateMeasures` honors relations not expressed in base units: `Dollar/Foot = DollarPerFoot`, where `DollarPerFoot` is a base type but `Foot` is not, was evaluated as dollars per meter.
+- `displayInUnits` always threw an UndefVarError; it now works, accepts an optional leading `io::IO`, checks dimensions by registered abstract type, and is exported.
+- Catchall arithmetic no longer drops a non-SI dimension (see Breaking changes), which also fixes an order-dependent test failure where a test-defined `$/ft` type captured `Meter(2)^-1`.
+
+## Infrastructure
+- CI tests Julia `lts` (1.10, the compat floor) and `1` (latest stable, 1.13 at release) on Linux and Windows, replacing the pinned 1.10 to 1.12.
+- julia-actions/cache v3; CompatHelper installs the latest Julia.

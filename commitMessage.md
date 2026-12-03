@@ -154,3 +154,10 @@ Effort: low
 
 * CI matrix is now 'lts' (1.10, the compat floor) and '1' (latest stable, 1.13.4), replacing the pinned 1.10, 1.11 and 1.12, so new releases are tested without editing the workflow.
 * julia-actions/cache v2 to v3; CompatHelper now installs Julia '1' with setup-julia instead of using the runner's preinstalled Julia.
+
+# Version 4.0.0
+2026-12-02, claude-opus-5-5, effort: low
+
+* Bumped Project.toml to 4.0.0.
+* Finalized notes/releaseNotesV4.md: removed the draft label, added an upgrading checklist, a Fixes section (the @relateMeasures non-base relation fix and displayInUnits, both after 3.2.0) and an Infrastructure section for the CI update.
+* Untracked docs/Manifest.toml, which was stale (UnitTypes 3.2.0); the existing Manifest.toml ignore rule now covers it and the docs workflow resolves its own environment.
