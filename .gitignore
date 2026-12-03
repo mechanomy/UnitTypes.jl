@@ -78,4 +78,6 @@ desktop.ini
 .vscode
 
 .claude
-claude.md
+
+ciFailures.md
+
